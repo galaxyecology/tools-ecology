@@ -53,6 +53,9 @@
                 <option value="heat4advanced">heat4advanced: Assessing Eutrophication: Compute Assessment Indicators</option>
                 <option value="heat5">heat5: Reproducing HEAT HOLAS results: Compute Assessment</option>
                 <option value="heat5advanced">heat5advanced: Assessing Eutrophication: Compute Assessment</option>
+                <option value="hydrochem-flux-estimation">hydrochem-flux-estimation: Hydrochemistry Flux Estimation</option>
+                <option value="hydrochem-interpolation">hydrochem-interpolation: Hydrochemistry Interpolation</option>
+                <option value="hydrochem-trend-analysis">hydrochem-trend-analysis: Hydrochemistry Trend Analysis</option>
                 <option value="keep-only-valid-corineCLCclasses">keep-only-valid-corineCLCclasses: Keep only valid CORINE CLC classes</option>
                 <option value="malta-groundwater">malta-groundwater: Malta Groundwater Model (SEAWAT)</option>
                 <option value="map-shapefile-points">map-shapefile-points: Spatial visualisation of regions and data points</option>
@@ -336,6 +339,97 @@
                 <param name="assessment_indicators" label="Assessment Indicators Table" optional="false" help="CSV file of calculated EQRS per assessment period per assessment unit (AssessmentIndicators.csv). (URL must be stored in a .txt file)" type="data" format="txt"/>
                 <param name="table_indicators" label="Table of Indicators" optional="true" help="A table listing the indicators. Needs the following column names: IndicatorID; CriteriaID; Name; Code; Parameters; Units; YearMin; YearMax; MonthMin; MonthMax; DepthMin; DepthMax; Metric; Response; Applied; Comments; GTC_HM; GTC_ML; STC_HM; STC_ML; SSC_HM; SSC_ML. Please ask HELCOM for details. Please provide a URL to the table as a CSV file." type="text"/>
                 <param name="table_indicator_units" label="Table of Indicator Units" optional="true" help="A table listing something about the indicators. Needs the following column names: IndicatorID; UnitID; ET; ACDEV; EQR_HG; EQR_GM; EQR_MP; EQR_PB; IW. Please ask HELCOM for details. Please provide a URL to the table as a CSV file." type="text"/>
+            </when>
+            <when value="hydrochem-flux-estimation">
+                <param name="url_discharge" label="Discharge input" help="URL of the input river discharge file. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="url_interpolated_waterchem" label="Interpolated chemistry input" help="URL of daily interpolated river water-chemistry NetCDF file. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="variables_array" label="Variables" optional="true" help="List of variable names to process." type="text"/>
+                <param name="variable_units_array" label="Variable units" optional="true" help="List of variable=unit pairs giving the unit of each variable." type="text"/>
+                <param name="non_mass_vars_array" label="Non-mass variables" optional="true" help="List of variables that do not represent mass concentrations (e.g. Color, UV_Abs_254nm, UV_Abs_410nm). Their discharge-related outputs are treated as qualitative proxies and must not be interpreted as actual mass loads or fluxes." type="text"/>
+                <param name="river_name" label="River name" value="" help="River for which fluxes are estimated." type="text">
+                    <validator type="empty_field" message="You must provide a value."/>
+                </param>
+                <param name="discharge_station_name" label="Discharge station name" value="" help="Name of the discharge gauging station to select from the discharge file." type="text">
+                    <validator type="empty_field" message="You must provide a value."/>
+                </param>
+                <param name="latitude" label="Latitude" optional="false" value="0.0" help="Latitude of the location in decimal degrees (-90 to 90)." type="float" min="-90" max="90"/>
+                <param name="longitude" label="Longitude" optional="false" value="0.0" help="Longitude of the location in decimal degrees (-180 to 180)." type="float" min="-180" max="180"/>
+                <param name="flux_date_col" label="Interpolated chemistry date column" optional="true" help="Name of the date coordinate or column used during river flux estimation. Default: date." type="text"/>
+                <param name="flux_station_col" label="Station column" optional="true" help="Name of the station or river identifier column used during river flux estimation. Default: river_name." type="text"/>
+                <param name="flux_discharge_col" label="Discharge column" optional="true" help="Name of the river-discharge variable or column used during flux estimation. Default: discharge." type="text"/>
+            </when>
+            <when value="hydrochem-interpolation">
+                <param name="url_waterchem" label="Water chemistry input" help="URL of the input water chemistry file. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="url_discharge" label="Discharge input" help="URL of the input river discharge file. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="variables_array" label="Variables" optional="true" help="List of variable names to process." type="text"/>
+                <param name="variable_units_array" label="Variable units" optional="true" help="List of variable=unit pairs giving the unit of each variable." type="text"/>
+                <param name="non_mass_vars_array" label="Non-mass variables" optional="true" help="List of variable names that are not mass concentrations (e.g. pH, temperature) and therefore must not be converted to loads or fluxes." type="text"/>
+                <param name="river_name" label="River name" optional="false" value="" help="Name of the river for which the interpolation is performed." type="text">
+                    <validator type="empty_field" message="You must provide a value."/>
+                </param>
+                <param name="waterchem_station_name" label="Water chemistry station name" optional="false" value="" help="Name of the water chemistry monitoring station to select from the water chemistry file." type="text">
+                    <validator type="empty_field" message="You must provide a value."/>
+                </param>
+                <param name="discharge_station_name" label="Discharge station name" optional="false" value="" help="Name of the discharge gauging station to select from the discharge file." type="text">
+                    <validator type="empty_field" message="You must provide a value."/>
+                </param>
+                <param name="latitude" label="Latitude" value="0.0" help="Latitude of the location in decimal degrees (-90 to 90)." type="float" min="-90" max="90"/>
+                <param name="longitude" label="Longitude" value="0.0" help="Longitude of the location in decimal degrees (-180 to 180)." type="float" min="-180" max="180"/>
+                <param name="waterchem_time_col" label="Water chemistry time column" optional="true" help="Name of the time coordinate or column in the input water-chemistry dataset. Default: sample_date." type="text"/>
+                <param name="discharge_time_col" label="Discharge time column" optional="true" help="Name of the time coordinate or column in the input river-discharge dataset. Default: time." type="text"/>
+                <param name="waterchem_station_col" label="Water chemistry station column" optional="true" help="Name of the station coordinate or column in the input water-chemistry dataset. Default: station_name." type="text"/>
+                <param name="discharge_station_col" label="Discharge station column" optional="true" help="Name of the station coordinate or column in the input river-discharge dataset. Default: station_name." type="text"/>
+                <param name="discharge_var" label="Discharge variable" optional="true" help="Name of the river-discharge variable in the input NetCDF dataset. Default: discharge." type="text"/>
+                <param name="linear_max_gap" label="Maximum gap for linear interpolation" optional="true" help="Maximum number of consecutive missing daily values that may be filled by linear interpolation. Longer gaps are not filled by this method. Must be a non-negative integer. Default: 90." type="integer" min="0"/>
+                <param name="gam_n_splines_q" label="GAM splines for discharge" optional="true" help="Number of spline basis functions used for the discharge term of the Generalized Additive Model (GAM). Must be a positive integer. Default: 10." type="integer" min="1"/>
+                <param name="gam_n_splines_doy" label="GAM splines for day of year" optional="true" help="Number of spline basis functions used for the seasonal (day-of-year) term of the Generalized Additive Model (GAM). Must be a positive integer. Default: 20." type="integer" min="1"/>
+                <param name="validation_repeats" label="Validation repeats" optional="true" help="Number of blocked holdout validation repetitions used to evaluate candidate interpolation methods. Must be a positive integer. Default: 10." type="integer" min="1"/>
+                <param name="validation_block_size" label="Validation block size" optional="true" help="Number of consecutive observed data points withheld together in each blocked holdout validation block. Must be a positive integer. Default: 2." type="integer" min="1"/>
+                <param name="validation_min_observations" label="Minimum observations for validation" optional="true" help="Minimum number of observed water-chemistry values required to perform blocked holdout validation for an interpolation method. Must be a positive integer. Default: 20." type="integer" min="0"/>
+                <param name="validation_min_points" label="Minimum validation points" optional="true" help="Minimum number of valid observed-predicted pairs required for an interpolation method to be eligible for selection. Must be a positive integer. Default: 10." type="integer" min="0"/>
+                <param name="validation_min_coverage" label="Minimum validation coverage" optional="true" help="Minimum fraction of withheld validation observations for which a candidate interpolation method must produce valid predictions to be eligible for selection. Must be between 0 and 1. Default: 0.50." type="float" min="0" max="1"/>
+                <param name="selection_min_r2" label="Minimum R² for model selection" optional="true" help="Minimum validation R² required for a candidate interpolation method to be eligible for selection. Must be between -1 and 1. Default: 0.45." type="float" min="-1" max="1"/>
+                <param name="selection_r2_tolerance" label="R² tolerance for model selection" optional="true" help="Maximum R² difference for treating candidate methods as similarly performing. Among these methods, selection prioritizes lower normalized RMSE, then lower relative bias, and finally higher R². Must be non-negative. Default: 0.05." type="float" min="0"/>
+                <param name="selection_max_bias_fraction" label="Maximum bias fraction for model selection" optional="true" help="Maximum allowed absolute validation bias, expressed as a fraction of the absolute median of observed values. Must be non-negative. Default: 0.20." type="float" min="0"/>
+                <param name="selection_extreme_ratio_limit" label="Extreme value ratio limit for model selection" optional="true" help="Ratio used to identify implausible extreme predictions when filling missing values, based on the observed reference range. Must be greater than zero. Default: 2.0." type="float"/>
+            </when>
+            <when value="hydrochem-trend-analysis">
+                <param name="urls_rivers_daily_flux" label="River flux files" optional="true" help="Optional list of HTTP(S) URLs pointing to daily river-flux NetCDF files used as input for trend analysis. At least one URL must be provided when this input is used. If omitted, no external river-flux files are specified. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="url_marine_chemistry" label="Marine input" optional="true" help="Optional URL of the marine water-chemistry NetCDF dataset used for trend analysis. Supports HTTP(S) and OPeNDAP access. If omitted, no external marine dataset is specified. (URL must be stored in a .txt file)" type="data" format="txt"/>
+                <param name="variables_array" label="Variables" optional="true" help="Optional list of water-chemistry variable names to include in the trend analysis. If omitted, the variables specified in the AquaINFRA trend configuration are used." type="text"/>
+                <param name="variable_units_array" label="Variable units" optional="true" help="Optional list of variable=unit pairs specifying the measurement unit for each variable, for example 'DOC=mg/L'. If omitted, no explicit unit overrides are provided." type="text"/>
+                <param name="non_mass_vars_array" label="Non-mass variables" optional="true" help="List of variables that are not mass concentrations, such as colour, absorbance, temperature and salinity. These variables are excluded from mass-based unit conversions. Default: Color, UV_Abs_254nm, UV_Abs_410nm, CDOM_abs_443, SSS, SST, secchi_depth, Chl-a." type="text"/>
+                <param name="trend_frequency" label="Trend frequency" optional="true" help="Temporal frequency for Mann-Kendall trend analysis. Use 'config' to run all frequencies specified in the internal configuration (monthly, annual and seasonal_by_season). Alternatively, select one frequency. Default: config." type="select">
+                    <option value="config">config</option>
+                    <option value="monthly">monthly</option>
+                    <option value="annual">annual</option>
+                    <option value="seasonal_by_season">seasonal_by_season</option>
+                </param>
+                <param name="mk_mode" label="Mann-Kendall mode" optional="true" help="Mann-Kendall test mode. 'auto' uses the seasonal Mann-Kendall test for monthly data and the original Mann-Kendall test for annual data. Seasonal-by-season analyses use the original test for each season. 'original' and 'seasonal' allow explicit selection for monthly and annual analyses. Default: auto." type="select">
+                    <option value="auto">auto</option>
+                    <option value="original">original</option>
+                    <option value="seasonal">seasonal</option>
+                </param>
+                <param name="trend_start_year" label="Trend start year" optional="true" help="Optional first year of the trend-analysis period. If not specified, the analysis period is determined from the available data. Default: not specified." type="integer"/>
+                <param name="trend_end_year" label="Trend end year" optional="true" help="Optional last year of the trend-analysis period. If not specified, the analysis period is determined from the available data. Default: not specified." type="integer"/>
+                <param name="trend_require_full_period" label="Require full trend period" optional="true" help="Whether the aggregated trend series must cover both boundary years of the requested analysis period. If true, series that do not reach the specified start and end years are marked as insufficient data. Default: true." type="boolean" truevalue="True" falsevalue="False"/>
+                <param name="trend_alpha" label="Trend significance level" optional="true" help="Significance level (alpha) used for the Mann-Kendall trend test. Must be greater than 0 and less than 1. Default: 0.05." type="float"/>
+                <param name="trend_min_points_monthly" label="Minimum points for monthly trends" optional="true" help="Minimum number of valid monthly aggregated values required to perform the Mann-Kendall trend test. Must be a positive integer. Default: 36." type="integer" min="0"/>
+                <param name="trend_min_points_annual" label="Minimum points for annual trends" optional="true" help="Minimum number of valid annual aggregated values required to perform the Mann-Kendall trend test. Must be a positive integer. Default: 10." type="integer" min="0"/>
+                <param name="trend_min_points_seasonal" label="Minimum points for seasonal trends" optional="true" help="Minimum number of valid seasonal aggregated values required to perform the Mann-Kendall trend test separately for each season. Must be a positive integer. Default: 10." type="integer" min="0"/>
+                <param name="river_min_obs_monthly" label="River: minimum observations per month" optional="true" help="Minimum number of valid daily river observations required to calculate a monthly aggregated value for trend analysis. Must be a positive integer. Default: 25." type="integer" min="0"/>
+                <param name="river_min_obs_annual" label="River: minimum observations per year" optional="true" help="Minimum number of valid daily river observations required to calculate an annual aggregated value for trend analysis. Must be a positive integer. Default: 330." type="integer" min="0"/>
+                <param name="river_min_obs_seasonal" label="River: minimum observations per season" optional="true" help="Minimum number of valid daily river observations required to calculate a seasonal aggregated value for trend analysis. Must be a positive integer. Default: 80." type="integer" min="0"/>
+                <param name="marine_depth_min" label="Marine minimum depth" optional="true" help="Minimum sampling depth in metres for selecting marine observations used in trend analysis. Default: 0 m." type="float" min="0"/>
+                <param name="marine_depth_max" label="Marine maximum depth" optional="true" help="Maximum sampling depth in metres for selecting marine observations used in trend analysis. Default: 10 m." type="float" min="0"/>
+                <param name="marine_min_obs_monthly" label="Marine: minimum observations per month" optional="true" help="Minimum number of valid marine observations within a month required for monthly aggregation. Default: 1." type="integer" min="0"/>
+                <param name="marine_min_obs_annual" label="Marine: minimum observations per year" optional="true" help="Minimum number of valid marine observations within a year required for annual aggregation. Additional seasonal coverage requirements may apply. Default: 1." type="integer" min="0"/>
+                <param name="marine_min_obs_seasonal" label="Marine: minimum observations per season" optional="true" help="Minimum number of valid marine observations within a season required for seasonal aggregation. Default: 3." type="integer" min="0"/>
+                <param name="marine_require_all_seasons" label="Marine: require all seasons" optional="true" help="Whether marine observations must cover all four seasons of a year for annual aggregation. Default: true." type="boolean" truevalue="True" falsevalue="False"/>
+                <param name="marine_min_seasons_per_year" label="Marine: minimum seasons per year" optional="true" help="Minimum number of distinct seasons with valid marine observations required within a year for annual aggregation. Must be an integer between 0 and 4. Default: 4." type="integer" min="0" max="4"/>
+                <param name="marine_station_dim" label="Marine station dimension" optional="true" help="Name of the station dimension in the input marine NetCDF dataset. Default: station." type="text"/>
+                <param name="marine_station_coord" label="Marine station coordinate" optional="true" help="Name of the station-name coordinate in the input marine NetCDF dataset. Default: station_name." type="text"/>
+                <param name="marine_depth_dim" label="Marine depth dimension" optional="true" help="Name of the depth dimension or coordinate in the input marine NetCDF dataset. Default: depth." type="text"/>
             </when>
             <when value="keep-only-valid-corineCLCclasses">
                 <param name="inputFile1_corineCLC_rds" label="CORINE CLC raster" optional="false" help="Path to an .rds file containing the CORINE Land Cover raster (SpatRaster), typically already cropped to the analysis extent. (URL must be stored in a .txt file)" type="data" format="txt"/>
