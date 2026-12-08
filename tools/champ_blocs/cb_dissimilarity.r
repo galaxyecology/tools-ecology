@@ -25,6 +25,13 @@ library(magrittr)
 
 args <- commandArgs(trailingOnly = TRUE)
 
+# Site codes and protocol region (no more hard-coded site list).
+# Rscript writes the spaces of the script path as "~+~" in --file
+script_dir <- dirname(normalizePath(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)), fixed = TRUE)))
+source(file.path(script_dir, "R", "sites.R"))
+source(file.path(script_dir, "R", "encoding.R"))
+site_table <- file.path(script_dir, "data", "sites.csv")
+
 #####Import data
 
 if (length(args) < 1) {
@@ -43,11 +50,11 @@ if (length(args) < 1) {
 #############################################################
 # load qecb data
 
-qecb <- read.csv2(input_data, header = TRUE, fileEncoding = "Latin1") # fileEncoding = "Latin1",  cfr é in variable names
+qecb <- read.csv2(input_data, header = TRUE, fileEncoding = input_encoding(input_data)) # UTF-8 or Latin-1, cfr é in variable names
 
 # import csv files ficheterrain
 
-fiche <- read.csv2(fiche_val, header = TRUE, fileEncoding = "Latin1") # fileEncoding = "Latin1",  cfr é in variable names
+fiche <- read.csv2(fiche_val, header = TRUE, fileEncoding = input_encoding(fiche_val)) # UTF-8 or Latin-1, cfr é in variable names
 
 ## work on "Fiche terrain"
 
@@ -103,95 +110,19 @@ qecb$quadrat_bis <- ifelse(qecb$Numéro.Bloc.échantillon == 3 & qecb$Type.Bloc 
 qecb$quadrat_bis <- ifelse(qecb$Numéro.Bloc.échantillon == 4 & qecb$Type.Bloc %in% c("Bloc fixé", "Roche en place"), "Q4", qecb$quadrat_bis)
 qecb$quadrat_bis <- ifelse(qecb$Numéro.Bloc.échantillon == 5 & qecb$Type.Bloc %in% c("Bloc fixé", "Roche en place"), "Q5", qecb$quadrat_bis)
 
-## I create two new variables for Site names, one for data analysis and one for data reporting. Only works for actual ivr df with 22 sites !
+## Two site variables: Site (analysis key "TERR_Name") and Site_bis (label for
+## plots and reports). Known sites keep their historical code (data/sites.csv);
+## other habitats get a code built from the data (R/sites.R).
 
-# Name for data analysis
-
-qecb <- tibble::add_column(qecb, Site = qecb$zone.habitat, .after = "ID.Fiche")
-
-for (x in seq_along(qecb$Site)) {
-  if (grepl(pattern = "Locmariaquer", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "GDMO_Locmariaquer"
- } else if (grepl(pattern = "Beg Lann", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "GDMO_BegLann"
- } else if (grepl(pattern = "Plateau du Four", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FOUR_PlateauFour"
- } else if (grepl(pattern = "Grouin", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "EGMP_GroinCou"
- } else if (grepl(pattern = "Ensembert", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "EGMP_PasEmsembert"
- } else if (grepl(pattern = "Brée-les-Bains", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "EGMP_BreeBains"
- } else if (grepl(pattern = "Antiochat", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "EGMP_PerreAntiochat"
- } else if (grepl(pattern = "Chassiron", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "EGMP_Chassiron"
- } else if (grepl(pattern = "zone p", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "BASQ_FlotsBleusZP"
- } else if (grepl(pattern = "zone f", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "BASQ_FlotsBleusZF"
- } else if (grepl(pattern = "Saint-Michel", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "GONB_IlotStMichel"
- } else if (grepl(pattern = "Quéménès", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_Quemenes"
- } else if (grepl(pattern = "Goulenez", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_SeinGoulenez"
- } else if (grepl(pattern = "Kilaourou", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_SeinKilaourou"
- } else if (grepl(pattern = "Verdelet", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "ARMO_Verdelet"
- } else if (grepl(pattern = "Piégu", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "ARMO_Piegu"
- } else if (grepl(pattern = "Bilfot", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "ARMO_Bilfot"
- } else if (grepl(pattern = "Plate", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "ARMO_IlePlate"
- } else if (grepl(pattern = "Perharidy", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "PDMO_Perharidy"
- } else if (grepl(pattern = "Keraliou", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "BRES_Keraliou"
- } else if (grepl(pattern = "Mousterlin", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_Mousterlin"
- } else if (grepl(pattern = "Nicolas", qecb$Site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_StNicolasGlenan"
- }
-  if (grepl(pattern = "Roz", qecb$site[x]) == TRUE) {
-    qecb$Site[x] <- "FINS_AnseRoz"
-}
-}
-
-# Name for report/plot
-
-qecb <- tibble::add_column(qecb, Site_bis = qecb$Site, .after = "Site")
-
-qecb$Site_bis <- ifelse(qecb$Site == "GDMO_Locmariaquer", "Locmariaquer", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "GDMO_BegLann", "Beg Lann", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FOUR_PlateauFour", "Plateau du Four", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "EGMP_GroinCou", "Groin du Cou", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "EGMP_PasEmsembert", "Le Pas d'Emsembert", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "EGMP_BreeBains", "La Brée-les-Bains", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "EGMP_PerreAntiochat", "Le Perré d'Antiochat", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "EGMP_Chassiron", "Chassiron", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "BASQ_FlotsBleusZP", "Les Flots Bleus / zone pêcheurs", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "BASQ_FlotsBleusZF", "Les Flots Bleus / zone familles", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "GONB_IlotStMichel", "Îlot Saint-Michel", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_Quemenes", "Quéménès", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_SeinGoulenez", "Île de Sein - Goulenez", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_SeinKilaourou", "Île de Sein - Kilaourou", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "ARMO_Verdelet", "Îlot du Verdelet", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "ARMO_Piegu", "Piégu", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "ARMO_Bilfot", "Pointe de Bilfot", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "ARMO_IlePlate", "Île Plate", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "PDMO_Perharidy", "Perharidy", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "BRES_Keraliou", "Keraliou", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_Mousterlin", "Pointe de Mousterlin", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_StNicolasGlenan", "Saint-Nicolas des Glénan", qecb$Site_bis)
-qecb$Site_bis <- ifelse(qecb$Site == "FINS_AnseRoz", "Pointe de l'Anse du Roz", qecb$Site_bis)
+sites <- site_names(qecb$zone.habitat, qecb$code.site, qecb$site, site_table)
+qecb <- tibble::add_column(qecb, Site = sites$code, .after = "ID.Fiche")
+qecb <- tibble::add_column(qecb, Site_bis = sites$label, .after = "Site")
+rm(sites)
 
 ## change some variables to factor
 
 # change 'X..' variables that are indeed % to numeric; https://stackoverflow.com/questions/59410939/apply-function-to-all-variables-with-string-in-name
-ix <- grep("^X..", names(qecb))
+ix <- c(grep("^X..", names(qecb)), match(c("Nb.Spirobranchus.lamarckii.total", "Nb.spirorbis.total"), names(qecb)))
 qecb[ix] <- lapply(qecb[ix], as.numeric)
 rm(ix)
 
@@ -322,13 +253,14 @@ for (i in c(1:nrow(qecbnew))) {
 }
 qecbnew$mean.x.100 <- as.integer(qecbnew$mean.x.100)
 
-qecbnew$Nb.Spirobranchus.lamarckii.total <- as.integer(qecbnew$Nb.Spirobranchus.lamarckii.total)
+qecbnew$Nb.Spirobranchus.lamarckii.total <- as.numeric(qecbnew$Nb.Spirobranchus.lamarckii.total)
 qecbnew$Nb.Spirobranchus.lamarckii.total.diff <- abs((qecbnew$Nb.Spirobranchus.lamarckii.total - qecbnew$mean.x.100))
 spirobranchus_diff <- qecbnew[, c("Nb.Spirobranchus.lamarckii.1B", "Nb.Spirobranchus.lamarckii.2B", "Nb.Spirobranchus.lamarckii.3B", "Nb.Spirobranchus.lamarckii.4B", "Nb.Spirobranchus.lamarckii.5B", "Nb.Spirobranchus.lamarckii.total", "Nb.Spirobranchus.lamarckii.total.ini", "mean.x.100", "Nb.Spirobranchus.lamarckii.total.diff")]
 spirobranchus_diff <- dplyr::arrange(spirobranchus_diff, desc(Nb.Spirobranchus.lamarckii.total.diff), mean.x.100)
 spirobranchus_diff <- dplyr::arrange(dplyr::filter(spirobranchus_diff, Nb.Spirobranchus.lamarckii.total.diff != 0 & mean.x.100 != 0), desc(Nb.Spirobranchus.lamarckii.total.diff))
 
-qecbnew$Nb.Spirobranchus.lamarckii.total <- ifelse(qecbnew$Nb.Spirobranchus.lamarckii.total.diff != 0 & qecbnew$mean.x.100 != 0, qecbnew$mean.x.100, qecbnew$Nb.Spirobranchus.lamarckii.total)
+# The recorded total (real or extrapolated count) is kept even when it differs from the sub-counts (MNHN);
+# the former replacement by mean.x.100 also set the total to NA when there was no sub-count.
 spirobranchus_diff <- qecbnew[, c("Nb.Spirobranchus.lamarckii.1B", "Nb.Spirobranchus.lamarckii.2B", "Nb.Spirobranchus.lamarckii.3B", "Nb.Spirobranchus.lamarckii.4B", "Nb.Spirobranchus.lamarckii.5B", "Nb.Spirobranchus.lamarckii.total", "Nb.Spirobranchus.lamarckii.total.ini", "mean.x.100", "Nb.Spirobranchus.lamarckii.total.diff")]
 spirobranchus_diff$Nb.Spirobranchus.lamarckii.total.diff <- abs(as.integer(spirobranchus_diff$Nb.Spirobranchus.lamarckii.total.diff))
 spirobranchus_diff <- dplyr::arrange(spirobranchus_diff, desc(Nb.Spirobranchus.lamarckii.total.diff), mean.x.100)
@@ -346,7 +278,7 @@ for (i in c(1:nrow(qecbnew))) {
   qecbnew$Nb.Spirobranchus.lamarckii.total[[i]] <- ifelse(qecbnew$Nb.Spirobranchus.lamarckii.total[[i]] == "NaN", NA, qecbnew$Nb.Spirobranchus.lamarckii.total[[i]])
 }
 
-qecbnew$Nb.Spirobranchus.lamarckii.total <- as.integer(qecbnew$Nb.Spirobranchus.lamarckii.total)
+qecbnew$Nb.Spirobranchus.lamarckii.total <- as.numeric(qecbnew$Nb.Spirobranchus.lamarckii.total)
 
 qecbnew$Nb.Spirobranchus.lamarckii.total.diff <- abs(qecbnew$Nb.Spirobranchus.lamarckii.total - qecbnew$Nb.Spirobranchus.lamarckii.total.ini)
 spirobranchus_diff <- qecbnew[, c("Nb.Spirobranchus.lamarckii.1B", "Nb.Spirobranchus.lamarckii.2B", "Nb.Spirobranchus.lamarckii.3B", "Nb.Spirobranchus.lamarckii.4B", "Nb.Spirobranchus.lamarckii.5B", "Nb.Spirobranchus.lamarckii.total", "Nb.Spirobranchus.lamarckii.total.ini", "mean.x.100", "Nb.Spirobranchus.lamarckii.total.diff")]
@@ -398,13 +330,14 @@ for (i in c(1:nrow(qecbnew))) {
 
 qecbnew$mean.x.200 <- as.integer(qecbnew$mean.x.200)
 
-qecbnew$Nb.spirorbis.total <- as.integer(qecbnew$Nb.spirorbis.total)
+qecbnew$Nb.spirorbis.total <- as.numeric(qecbnew$Nb.spirorbis.total)
 qecbnew$Nb.spirorbis.total.diff <- abs((qecbnew$Nb.spirorbis.total - qecbnew$mean.x.200))
 spirorbis_diff <- qecbnew[, c("Nb.spirorbis.1A", "Nb.spirorbis.2A", "Nb.spirorbis.3A", "Nb.spirorbis.4A", "Nb.spirorbis.5A", "Nb.spirorbis.total", "Nb.spirorbis.total.ini", "mean.x.200", "Nb.spirorbis.total.diff")]
 spirorbis_diff <- dplyr::arrange(spirorbis_diff, desc(Nb.spirorbis.total.diff), mean.x.200)
 spirorbis_diff <- dplyr::arrange(dplyr::filter(spirorbis_diff, Nb.spirorbis.total.diff != 0 & mean.x.200 != 0), desc(Nb.spirorbis.total.diff))
 
-qecbnew$Nb.spirorbis.total <- ifelse(qecbnew$Nb.spirorbis.total.diff != 0 & qecbnew$mean.x.200 != 0, qecbnew$mean.x.200, qecbnew$Nb.spirorbis.total)
+# The recorded total (real or extrapolated count) is kept even when it differs from the sub-counts (MNHN);
+# the former replacement by mean.x.200 also set the total to NA when there was no sub-count.
 spirorbis_diff <- qecbnew[, c("Nb.spirorbis.1A", "Nb.spirorbis.2A", "Nb.spirorbis.3A", "Nb.spirorbis.4A", "Nb.spirorbis.5A", "Nb.spirorbis.total", "Nb.spirorbis.total.ini", "mean.x.200", "Nb.spirorbis.total.diff")]
 spirorbis_diff$Nb.spirorbis.total.diff <- abs(as.integer(spirorbis_diff$Nb.spirorbis.total.diff))
 spirorbis_diff <- dplyr::arrange(spirorbis_diff, desc(Nb.spirorbis.total.diff), mean.x.200)
@@ -421,7 +354,7 @@ for (i in c(1:nrow(qecbnew))) {
   qecbnew$Nb.spirorbis.total[[i]] <- ifelse(qecbnew$Nb.spirorbis.total[[i]] == "NaN", NA, qecbnew$Nb.spirorbis.total[[i]])
 }
 
-qecbnew$Nb.spirorbis.total <- as.integer(qecbnew$Nb.spirorbis.total)
+qecbnew$Nb.spirorbis.total <- as.numeric(qecbnew$Nb.spirorbis.total)
 
 qecbnew$Nb.spirorbis.total.diff <- abs(qecbnew$Nb.spirorbis.total - qecbnew$Nb.spirorbis.total.ini)
 spirorbis_diff <- qecbnew[, c("Nb.spirorbis.1A", "Nb.spirorbis.2A", "Nb.spirorbis.3A", "Nb.spirorbis.4A", "Nb.spirorbis.5A", "Nb.spirorbis.total", "Nb.spirorbis.total.ini", "mean.x.200", "Nb.spirorbis.total.diff")]
@@ -431,6 +364,29 @@ spirorbis_diff <- dplyr::arrange(dplyr::filter(spirorbis_diff, Nb.spirorbis.tota
 qecbnew <- subset(qecbnew, select = -c(Nb.spirorbis.total.ini, mean.x.200, Nb.spirorbis.total.diff))
 
 rm(qecbnew_spirorbis, spirorbis, spirobranchus_data, spirorbis_diff, i)
+
+# A face without any serpule or spirorbe value (neither total nor sub-counts) belongs to a block that was not
+# sampled (MNHN): the block is left out (both faces of a mobile block, compared together) and the indicators
+# are computed on the sampled blocks, as historically. Listed in the job standard error.
+not_sampled <- is.na(qecbnew$Nb.Spirobranchus.lamarckii.total) | is.na(qecbnew$Nb.spirorbis.total)
+if (any(not_sampled)) {
+  bloc_key <- paste(qecbnew$site_year_month_day, qecbnew$Type.Bloc, qecbnew[["Num\u00e9ro.Bloc.\u00e9chantillon"]])
+  dropped <- bloc_key %in% bloc_key[not_sampled]
+  per_sortie <- table(qecbnew$site_year_month_day[dropped])
+  message(sprintf("%d face(s) de blocs non \u00e9chantillonn\u00e9s (ni abondance ni sous-comptages de serpules ou de spirorbes) \u00e9cart\u00e9e(s) du calcul : %s",
+                  sum(dropped), paste(sprintf("%s (%d)", names(per_sortie), per_sortie), collapse = ", ")))
+  qecbnew <- qecbnew[!dropped, ]
+  # the indicators compare fixed and mobile blocks: a sortie left without one of them cannot be computed
+  types <- tapply(qecbnew$Type.Bloc, qecbnew$site_year_month_day, function(t) any(t == "Bloc mobile") && any(t != "Bloc mobile"))
+  incomplete <- names(types)[!types]
+  if (length(incomplete)) {
+    message(sprintf("%d sortie(s) sans bloc fix\u00e9 ou sans bloc mobile apr\u00e8s cette exclusion, \u00e9cart\u00e9e(s) : %s",
+                    length(incomplete), paste(incomplete, collapse = ", ")))
+    qecbnew <- qecbnew[!qecbnew$site_year_month_day %in% incomplete, ]
+  }
+  rm(bloc_key, dropped, per_sortie, types, incomplete)
+}
+rm(not_sampled)
 
 
 # dplyr::filter for abnormal data, based on histogram distribution of data
@@ -487,15 +443,18 @@ qecbnew[, c("X..algues.brunes",
 
 # and also replace NA for bivalve by 0 for EGMP and BASQ surveys cfr for accollement correction later on.
 
-qecbnew$X..Mytilus.sp. <- ifelse((substr(qecbnew$Site, 1, 4) %in% c("EGMP", "BASQ")) & is.na(qecbnew$X..Mytilus.sp.), 0, qecbnew$X..Mytilus.sp.)
-qecbnew$Nb.Crassostrea.gigas <- ifelse((substr(qecbnew$Site, 1, 4) %in% c("EGMP", "BASQ")) & is.na(qecbnew$Nb.Crassostrea.gigas), 0, qecbnew$Nb.Crassostrea.gigas)
-qecbnew$Nb.Ostrea.edulis <- ifelse((substr(qecbnew$Site, 1, 4) %in% c("EGMP", "BASQ")) & is.na(qecbnew$Nb.Ostrea.edulis), 0, qecbnew$Nb.Ostrea.edulis)
+# full-species protocols (V1 Pertuis / Pays basque, V2 national), see protocol_region()
+full_species <- protocol_region(qecbnew$type.protocole, qecbnew$Site) == "EGMP.BASQ"
+qecbnew$X..Mytilus.sp. <- ifelse(full_species & is.na(qecbnew$X..Mytilus.sp.), 0, qecbnew$X..Mytilus.sp.)
+qecbnew$Nb.Crassostrea.gigas <- ifelse(full_species & is.na(qecbnew$Nb.Crassostrea.gigas), 0, qecbnew$Nb.Crassostrea.gigas)
+qecbnew$Nb.Ostrea.edulis <- ifelse(full_species & is.na(qecbnew$Nb.Ostrea.edulis), 0, qecbnew$Nb.Ostrea.edulis)
+rm(full_species)
 
 
 # add a region variable
 region <- rep(NA, nrow(qecbnew))
 qecbnew <- tibble::add_column(qecbnew, region, .after = "Site_bis")
-qecbnew$region <- ifelse(qecbnew$Site %in% c("EGMP_GroinCou", "EGMP_PasEmsembert",    "EGMP_BreeBains", "EGMP_PerreAntiochat", "EGMP_Chassiron", "BASQ_FlotsBleusZP", "BASQ_FlotsBleusZF"), "EGMP.BASQ", "Bretagne")
+qecbnew$region <- protocol_region(qecbnew$type.protocole, qecbnew$Site)
 rm(region)
 qecbnew <- dplyr::arrange(qecbnew, region, site_year_month_day, Type.Bloc, Numéro.Bloc.échantillon, Face)
 
@@ -526,7 +485,7 @@ acco_fct <- function(var_) {
 
   for (i in c(1:nrow(df_bm_fi))) {
 
-    df_bm_fi$var_cor.acco.[[i]] <<- if (df_bm_fi$terri_[[i]] %notin% c("EGMP", "BASQ")) {
+    df_bm_fi$var_cor.acco.[[i]] <<- if (df_bm_fi$region[[i]] != "EGMP.BASQ") {
       ifelse(#df_$Couleur.dominante %in% c("Rouge", "Brune", "Brune-Rouge") ||
         df_bm_fs$Couleur.dominante[[i]] %in% c("Blanche", "Verte", "Blanche-Verte", "Colorée"), df_bm_fi[i, var_] / (100 - df_bm_fi$X..Surface.Accolement[[i]]) * 100, df_bm_fi[i, var_])
     } else {
