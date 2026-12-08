@@ -5,7 +5,7 @@
     <macros>
         <import>macros.xml</import>
     </macros>
-    <expand macro="requirements_bcftools_vcftools"/>
+    <expand macro="requirements_bcftools"/>
     <required_files>
         <include path="VCF_filtering.sh"/>
     </required_files>
