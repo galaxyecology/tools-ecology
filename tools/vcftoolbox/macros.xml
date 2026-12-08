@@ -62,7 +62,6 @@
     <!-- VCF filtering citations -->
     <xml name="citations_vcf_filtering">
         <expand macro="citation_bcftools"/>
-        <expand macro="citation_vcftools"/>
         <expand macro="citation_vcf_spec"/>
         <expand macro="citation_hemstrom"/>
         <expand macro="citation_kardos"/>
