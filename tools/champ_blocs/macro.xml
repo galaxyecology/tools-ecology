@@ -1,9 +1,83 @@
 <macros>
-    <token name="@VERSION@">0.0.0</token>
-    <token name="@VERSION_SUFFIX@">1</token>
+    <token name="@VERSION@">0.1.0</token>
+    <token name="@VERSION_SUFFIX@">0</token>
     <xml name="cb_input">
         <param name="fiche_val" type="data" format="data" label="Input ficheterrain.csv"/>
     </xml>
+    <!-- Input data: ESTAMP V1 files as before, or an ESTAMP V2 export converted
+         to V1 (embedded V1 history included) by estamp_convert.r. -->
+    <xml name="cb_source" tokens="v1_file,v1_label">
+        <conditional name="source">
+            <param name="format" type="select" label="Input data format">
+                <option value="v1">ESTAMP V1 files (ficheterrain + @V1_LABEL@)</option>
+                <option value="v2">ESTAMP V2 export (export.csv + bloc_Q1 to bloc_Q5)</option>
+            </param>
+            <when value="v1">
+                <expand macro="cb_input"/>
+                <param name="input_data" type="data" format="data" label="Input @V1_FILE@"/>
+            </when>
+            <when value="v2">
+                <param name="export" type="data" format="csv,tabular,txt" label="ESTAMP V2 export.csv"/>
+                <param name="bloc_q1" type="data" format="csv,tabular,txt" label="ESTAMP V2 bloc_Q1.csv"/>
+                <param name="bloc_q2" type="data" format="csv,tabular,txt" label="ESTAMP V2 bloc_Q2.csv"/>
+                <param name="bloc_q3" type="data" format="csv,tabular,txt" label="ESTAMP V2 bloc_Q3.csv"/>
+                <param name="bloc_q4" type="data" format="csv,tabular,txt" label="ESTAMP V2 bloc_Q4.csv"/>
+                <param name="bloc_q5" type="data" format="csv,tabular,txt" label="ESTAMP V2 bloc_Q5.csv"/>
+                <param name="include_drafts" type="boolean" truevalue="--include-drafts" falsevalue="" checked="false"
+                    label="Include draft fiches" help="Unchecked: fiches in the Brouillon state are left out, with a warning."/>
+                <param name="sep" type="select" label="Field separator of the CSV files">
+                    <option value="auto" selected="true">Detect from the header line</option>
+                    <option value=";">Semicolon (;)</option>
+                    <option value=",">Comma (,)</option>
+                    <option value="tab">Tab</option>
+                    <option value="|">Vertical bar (|)</option>
+                </param>
+            </when>
+        </conditional>
+    </xml>
+    <!-- Sets $fiche_file, $ivr_file and $qecb_file; for a V2 export, runs the
+         conversion first (the V1 history is added by the conversion). -->
+    <token name="@CB_CONVERT@"><![CDATA[
+#if str($source.format) == 'v2':
+        Rscript '$__tool_directory__/estamp_convert.r'
+            --export '$source.export'
+            --blocs '$source.bloc_q1,$source.bloc_q2,$source.bloc_q3,$source.bloc_q4,$source.bloc_q5'
+            --sep '$source.sep'
+            $source.include_drafts
+            --out-dir converted &&
+#set $fiche_file = 'converted/ficheterrain.csv'
+#set $ivr_file = 'converted/champbloc_ivr.csv'
+#set $qecb_file = 'converted/champbloc_qecb.csv'
+#else:
+#set $fiche_file = $source.fiche_val
+#set $ivr_file = $source.input_data
+#set $qecb_file = $source.input_data
+#end if
+]]></token>
+    <xml name="cb_convert_files">
+        <include type="literal" path="estamp_convert.r"/>
+        <include type="literal" path="R/estamp_v2_to_v1.R"/>
+        <include type="literal" path="data/estamp_v1/ficheterrain.csv"/>
+        <include type="literal" path="data/estamp_v1/champbloc_ivr.csv"/>
+        <include type="literal" path="data/estamp_v1/champbloc_qecb.csv"/>
+    </xml>
+    <token name="@CB_SOURCE_HELP@"><![CDATA[
+**Input data format**
+
+- *ESTAMP V1 files*: the ficheterrain and champbloc files of the former ESTAMP export, as before.
+- *ESTAMP V2 export*: the export.csv and bloc_Q1 to bloc_Q5 files of the national protocol (2023). They are
+  converted to the V1 format and added after the ESTAMP V1 history embedded in the tool (up to March 2023),
+  so the result covers the whole series. V2 sorties already in the history (same site code and date) are
+  left out. Encoding (UTF-8 or Windows) and separator are detected; rows broken by a line break or a
+  separator typed in a comment are repaired. What the conversion leaves out or repairs is listed in the
+  job standard error.
+
+  Left out by the conversion: draft fiches (unless *Include draft fiches* is checked), sorties without
+  habitat, extra fiches for the same habitat and date (the most complete one is kept), blocks whose number
+  cannot be converted. The ID Fiche of a V2 sortie is a number from 9000001, given at each run: it can
+  change from one export to the next. The ESTAMP V2 label of the fiche is kept in the libellé sortie column
+  of the converted ficheterrain.
+]]></token>
     <xml name="cb_bibref">
         <citations>
             <citation type="bibtex">
