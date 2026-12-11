@@ -1,1 +1,1 @@
-https://zip-bridge-worker.galiana.workers.dev/?url=https://example.org/data/file.txt&name=Tordera.txt
+https://zip-bridge-worker.galiana.workers.dev/?url=https://raw.githubusercontent.com/SavitriGaliana/public-downloads/main/Tordera_CREAF.txt&name=Tordera.txt
