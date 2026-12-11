@@ -3,18 +3,18 @@
         Generates a dynamic link to a renamed and zipped file
     </description>
     <macros>
-        <token name="@TOOL_VERSION@">1.0.0</token>
+        <token name="@TOOL_VERSION@">2.0.0</token>
         <token name="@VERSION_SUFFIX@">1</token>
     </macros>
     <creator>
         <organization name="EOSC AquaINFRA" url="https://aquainfra.eu/"/>
     </creator>
     <command><![CDATA[
-        printf '%s' "https://zip-bridge-worker.galiana.workers.dev/?url=${original_url}&name=${new_filename}" > '$output_url'
+        head -n 1 '$original_url' | tr -d '\r\n' > url.txt; printf '%s' 'https://zip-bridge-worker.galiana.workers.dev/?url=' > '$output_url'; cat url.txt >> '$output_url'; printf '%s' '&name=${new_filename}' >> '$output_url'
     ]]></command>
     <inputs>
-        <param name="original_url" type="text" optional="false" label="Original File URL" help="Paste the URL from the upstream tool." />
-        <param name="new_filename" type="text" optional="false" label="Desired Filename in ZIP" value="Tordera.txt" help="The name the file will have inside the ZIP archive." />
+    <param name="original_url" type="data" format="txt" optional="false" label="File containing the Original URL" help="Select a text file whose first line contains the URL to fetch." />
+    <param name="new_filename" type="text" optional="false" label="Desired Filename in ZIP" value="Tordera.txt" help="The name the file will have inside the ZIP archive." />
     </inputs>
     <outputs>
         <data name="output_url" format="txt" label="Dynamic ZIP URL" />
@@ -22,15 +22,14 @@
     <tests>
         <!-- Run test with: planemo test - -biocontainers plotInterpolationMap.xml - -test_output=plotInterpolationMap.html -->
         <test>
-            <param name="original_url" value="https://example.org/data/file.txt"/>
+            <param name="original_url" value="url_input.txt"/>
             <param name="new_filename" value="Tordera.txt"/>
             <output name="output_url" file="cloudfare_url.txt"/>
         </test>
     </tests>
     <help>
         <![CDATA[
-             This tool takes an original file URL and a desired filename, and constructs a new URL.
-             When this new URL is accessed, a Cloudflare Worker will fetch the original file, zip it with the specified filename, and return the archive.
+        This tool takes a text file containing an original file URL plus a desired filename, and constructs a new URL. When this new URL is accessed, a Cloudflare Worker will fetch the original file, zip it with the specified filename, and return the archive.
         ]]>
     </help>
     <citations>
