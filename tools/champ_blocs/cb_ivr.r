@@ -24,6 +24,13 @@ library(gmp)
 
 args <- commandArgs(trailingOnly = TRUE)
 
+# Site codes (no more hard-coded site list).
+# Rscript writes the spaces of the script path as "~+~" in --file
+script_dir <- dirname(normalizePath(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)), fixed = TRUE)))
+source(file.path(script_dir, "R", "sites.R"))
+source(file.path(script_dir, "R", "encoding.R"))
+site_table <- file.path(script_dir, "data", "sites.csv")
+
 ### Import data
 
 if (length(args) < 1) {
@@ -41,7 +48,7 @@ if (length(args) < 1) {
 #############################################################
 ### load ivr data
 
-ivr <- read.csv2(input_data, header = FALSE, fileEncoding = "Latin1")
+ivr <- read.csv2(input_data, header = FALSE, fileEncoding = input_encoding(input_data))
 names_ <- as.vector(unlist(ivr[1, ]))
 names_ <- gsub(" ", ".", names_)
 colnames(ivr) <- names_
@@ -56,7 +63,7 @@ ivr <- dplyr::rename(ivr, id = XX)
 
 ### load excel files "Fiche terrain" the metadata
 
-fiche <- read.csv2(fiche_val, fileEncoding = "Latin1") # fileEncoding = "Latin1" cfr é in variable names
+fiche <- read.csv2(fiche_val, fileEncoding = input_encoding(fiche_val)) # UTF-8 or Latin-1, cfr é in variable names
 
 date_fiche <- as.Date(stringr::str_sub(fiche$date.sortie, end = 10), origin = "1970-01-01")
 fiche <- tibble::add_column(fiche, date_fiche, .after = "date.sortie")
@@ -87,91 +94,15 @@ rm(fiche_expanded, fiche_red, id_count)
 
 ivr <- ivr %>% tidyr::separate(date_fiche, c("Year", "Month", "Day"), sep = "-", remove = FALSE)
 
-## I create two new variables for Site names, one for data analysis and one for data reporting. Only works for actual ivr df with 22 sites !
+## Two site variables: Site (analysis key "TERR_Name") and Site_bis (label for
+## plots and reports). Known sites keep their historical code (data/sites.csv);
+## other habitats get a code built from the data (R/sites.R).
 
-# Name for data analysis
-ivr <- tibble::add_column(ivr, Site = ivr$zone.habitat, .after = "ID.Fiche")
-ivr$Site <- gsub(pattern = " \\(champ de blocs\\)", replacement = "", ivr$Site)
-ivr$Site <- gsub(pattern = " \\(champ blocs\\)", replacement = "", ivr$Site)
+sites <- site_names(ivr$zone.habitat, ivr$code.site, ivr$site, site_table)
+ivr <- tibble::add_column(ivr, Site = sites$code, .after = "ID.Fiche")
+ivr <- tibble::add_column(ivr, Site_bis = sites$label, .after = "Site")
+rm(sites)
 
-for (x in seq_along(ivr$Site)) {
-  if (grepl(pattern = "Locmariaquer", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "GDMO_Locmariaquer"
- } else if (grepl(pattern = "Beg Lann", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "GDMO_BegLann"
- } else if (grepl(pattern = "Plateau du Four", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FOUR_PlateauFour"
- } else if (grepl(pattern = "Grouin", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "EGMP_GroinCou"
- } else if (grepl(pattern = "Ensembert", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "EGMP_PasEmsembert"
- } else if (grepl(pattern = "Brée-les-Bains", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "EGMP_BreeBains"
- } else if (grepl(pattern = "Antiochat", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "EGMP_PerreAntiochat"
- } else if (grepl(pattern = "Chassiron", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "EGMP_Chassiron"
- } else if (grepl(pattern = "zone p", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "BASQ_FlotsBleusZP"
- } else if (grepl(pattern = "zone f", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "BASQ_FlotsBleusZF"
- } else if (grepl(pattern = "Saint-Michel", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "GONB_IlotStMichel"
- } else if (grepl(pattern = "Quéménès", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_Quemenes"
- } else if (grepl(pattern = "Goulenez", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_SeinGoulenez"
- } else if (grepl(pattern = "Kilaourou", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_SeinKilaourou"
- } else if (grepl(pattern = "Verdelet", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "ARMO_Verdelet"
- } else if (grepl(pattern = "Piégu", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "ARMO_Piegu"
- } else if (grepl(pattern = "Bilfot", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "ARMO_Bilfot"
- } else if (grepl(pattern = "Plate", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "ARMO_IlePlate"
- } else if (grepl(pattern = "Perharidy", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "PDMO_Perharidy"
- } else if (grepl(pattern = "Keraliou", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "BRES_Keraliou"
- } else if (grepl(pattern = "Mousterlin", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_Mousterlin"
- } else if (grepl(pattern = "Nicolas", ivr$Site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_StNicolasGlenan"
- }
-if (grepl(pattern = "Roz", ivr$site[x]) == TRUE) {
-    ivr$Site[x] <- "FINS_AnseRoz"
-}
-}
-
-# Name for report/plot
-
-ivr <- tibble::add_column(ivr, Site_bis = ivr$Site, .after = "Site")
-
-ivr$Site_bis <- ifelse(ivr$Site == "GDMO_Locmariaquer", "Locmariaquer", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "GDMO_BegLann", "Beg Lann", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FOUR_PlateauFour", "Plateau du Four", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "EGMP_GroinCou", "Grouin du Cou", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "EGMP_PasEmsembert", "Le Pas d'Emsembert", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "EGMP_BreeBains", "La Brée-les-Bains", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "EGMP_PerreAntiochat", "Le Perré d'Antiochat", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "EGMP_Chassiron", "Chassiron", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "BASQ_FlotsBleusZP", "Les Flots Bleus / zone pêcheurs", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "BASQ_FlotsBleusZF", "Les Flots Bleus / zone familles", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "GONB_IlotStMichel", "Îlot Saint-Michel", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_Quemenes", "Quéménès", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_SeinGoulenez", "Île de Sein - Goulenez", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_SeinKilaourou", "Île de Sein - Kilaourou", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "ARMO_Verdelet", "Îlot du Verdelet", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "ARMO_Piegu", "Piégu", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "ARMO_Bilfot", "Pointe de Bilfot", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "ARMO_IlePlate", "Île Plate", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "PDMO_Perharidy", "Perharidy", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "BRES_Keraliou", "Keraliou", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_Mousterlin", "Pointe de Mousterlin", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_StNicolasGlenan", "Saint-Nicolas des Glénan", ivr$Site_bis)
-ivr$Site_bis <- ifelse(ivr$Site == "FINS_AnseRoz", "Pointe de l'Anse du Roz", ivr$Site_bis)
 
 ## change some variable format to integer
 ivr$Nb.Blocs.Non.Retournes <- as.integer(ivr$Nb.Blocs.Non.Retournes)

@@ -1,0 +1,24 @@
+field;pattern;code;label
+habitat;Locmariaquer;GDMO_Locmariaquer;Locmariaquer
+habitat;Beg Lann;GDMO_BegLann;Beg Lann
+habitat;Plateau du Four;FOUR_PlateauFour;Plateau du Four
+habitat;Grouin;EGMP_GroinCou;Grouin du Cou
+habitat;Ensembert;EGMP_PasEmsembert;Le Pas d'Emsembert
+habitat;Brée-les-Bains;EGMP_BreeBains;La Brée-les-Bains
+habitat;Antiochat;EGMP_PerreAntiochat;Le Perré d'Antiochat
+habitat;Chassiron;EGMP_Chassiron;Chassiron
+habitat;zone p;BASQ_FlotsBleusZP;Les Flots Bleus / zone pêcheurs
+habitat;zone f;BASQ_FlotsBleusZF;Les Flots Bleus / zone familles
+habitat;Saint-Michel;GONB_IlotStMichel;Îlot Saint-Michel
+habitat;Quéménès;FINS_Quemenes;Quéménès
+habitat;Goulenez;FINS_SeinGoulenez;Île de Sein - Goulenez
+habitat;Kilaourou;FINS_SeinKilaourou;Île de Sein - Kilaourou
+habitat;Verdelet;ARMO_Verdelet;Îlot du Verdelet
+habitat;Piégu;ARMO_Piegu;Piégu
+habitat;Bilfot;ARMO_Bilfot;Pointe de Bilfot
+habitat;Plate;ARMO_IlePlate;Île Plate
+habitat;Perharidy;PDMO_Perharidy;Perharidy
+habitat;Keraliou;BRES_Keraliou;Keraliou
+habitat;Mousterlin;FINS_Mousterlin;Pointe de Mousterlin
+habitat;Nicolas;FINS_StNicolasGlenan;Saint-Nicolas des Glénan
+site;Roz;FINS_AnseRoz;Pointe de l'Anse du Roz

@@ -22,12 +22,17 @@
         <include type="literal" path="test-data/champbloc_qecb.csv"/>
         <include type="literal" path="test-data/ficheterrain.csv"/>
         <include type="literal" path="cb_dissimilarity.r"/>
+        <include type="literal" path="R/sites.R"/>
+        <include type="literal" path="R/encoding.R"/>
+        <include type="literal" path="data/sites.csv"/>
+        <expand macro="cb_convert_files"/>
     </required_files>
     <command detect_errors="exit_code"><![CDATA[
+@CB_CONVERT@
         Rscript
             '$__tool_directory__/cb_dissimilarity.r'
-            '$fiche_val'
-            '$input_data'
+            '$fiche_file'
+            '$qecb_file'
             '$choice'
             '$choice_date'
             '$output_qecb'
@@ -39,13 +44,12 @@
         ]]>
     </command>
     <inputs>
-        <expand macro="cb_input"/>
-        <param name="input_data" type="data" format="data" label="Input champbloc_qecb.csv"/>
-        <param name="choice" type="select" display="radio" label="Do you have data after the year 2021?">
-            <option value="N">No</option>
-            <option value="Y">Yes</option>
+        <expand macro="cb_source" v1_file="champbloc_qecb.csv" v1_label="champbloc_qecb"/>
+        <param name="choice" type="select" display="radio" label="Quality scale of the plots per site" help="Reference: fixed thresholds of the reference series (recommended, same scale from one run to the next). Computed: thresholds from the quartiles of the data given, which change when data are added.">
+            <option value="N">Computed from the data</option>
+            <option value="Y" selected="true">Reference scale</option>
         </param>
-        <param name="choice_date" type="integer" value="2021" label="Until when do you have data (write only the YEAR) ?" help="Example write : 2021 "/>
+        <param name="choice_date" type="integer" value="2026" label="Last year of the data" help="End of the date axis of the plots per site, for example 2026."/>
     </inputs>
     <outputs>
         <data name="output_qecb" from_work_dir="qecbnato0.RDS" format="rdata" label="Clean Rdata"/>
@@ -64,27 +68,61 @@
     </outputs>
     <tests>
         <test expect_num_outputs="6">
-            <param name="fiche_val" value="ficheterrain.csv"/>
-            <param name="input_data" value="champbloc_qecb.csv"/>
+            <conditional name="source">
+                <param name="format" value="v1"/>
+                <param name="fiche_val" value="ficheterrain.csv"/>
+                <param name="input_data" value="champbloc_qecb.csv"/>
+            </conditional>
             <param name="choice" value="N"/>
             <param name="choice_date" value="2021"/>
             <output name="output_qecb">
                 <assert_contents>
-                    <has_text text="E6P"/>
+                    <has_size min="100000"/>
                 </assert_contents>
             </output>
             <output name="output_eco">
                 <assert_contents>
-                    <has_text text="6t"/>
+                    <has_size min="100"/>
                 </assert_contents>
             </output>
             <output name="output_matri">
                 <assert_contents>
-                    <has_text text="6t"/>
+                    <has_size min="100000"/>
                 </assert_contents>
             </output>
             <output_collection name="plots_bf" type="list" count="23"/>
             <output_collection name="plots_bm" type="list" count="23"/>
+            <output_collection name="plots" type="list" count="2"/>
+        </test>
+        <test expect_num_outputs="6">
+            <conditional name="source">
+                <param name="format" value="v2"/>
+                <param name="export" value="estamp_v2/export.csv" ftype="csv"/>
+                <param name="bloc_q1" value="estamp_v2/bloc_Q1.csv" ftype="csv"/>
+                <param name="bloc_q2" value="estamp_v2/bloc_Q2.csv" ftype="csv"/>
+                <param name="bloc_q3" value="estamp_v2/bloc_Q3.csv" ftype="csv"/>
+                <param name="bloc_q4" value="estamp_v2/bloc_Q4.csv" ftype="csv"/>
+                <param name="bloc_q5" value="estamp_v2/bloc_Q5.csv" ftype="csv"/>
+            </conditional>
+            <param name="choice" value="Y"/>
+            <param name="choice_date" value="2026"/>
+            <output name="output_qecb">
+                <assert_contents>
+                    <has_size min="100000"/>
+                </assert_contents>
+            </output>
+            <output name="output_eco">
+                <assert_contents>
+                    <has_size min="100"/>
+                </assert_contents>
+            </output>
+            <output name="output_matri">
+                <assert_contents>
+                    <has_size min="100000"/>
+                </assert_contents>
+            </output>
+            <output_collection name="plots_bf" type="list" count="25"/>
+            <output_collection name="plots_bm" type="list" count="25"/>
             <output_collection name="plots" type="list" count="2"/>
         </test>
     </tests>
@@ -98,6 +136,8 @@ Dissimilarity indicator
 
 This tool computes the the Boulder Field Ecological Quality Index (BFEQ) based on biotic and abiotic variables that respond to the disturbance "boulder turning".
 
+@CB_SOURCE_HELP@
+
 **Input description**
 
 One input files in Rdata format.
@@ -110,6 +150,14 @@ One input files in Rdata format.
 |       ...      |
 +----------------+
 
+
+**Serpules and spirorbes**
+
+The recorded total (columns Nb Spirobranchus lamarckii total and Nb spirorbis total) is used. When it is
+empty, it is computed from the 5 sub-counts (mean x 100 for serpules, x 200 for spirorbes). A face with
+neither total nor sub-counts belongs to a block that was not sampled: the block is left out of the
+indicators, which are computed on the sampled blocks, and it is listed in the job standard error. In ESTAMP V2 data these columns hold a cover percentage, not a count, so the two species weigh less
+in the dissimilarity of V2 sorties than in that of V1 sorties.
 
 **Output**
 
