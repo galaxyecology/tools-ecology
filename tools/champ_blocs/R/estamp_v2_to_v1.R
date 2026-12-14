@@ -31,7 +31,7 @@ V2_ID_OFFSET <- 9000000
 # The ids are stable within one run only (rank of the sorted labels); a hash of
 # the label would keep them stable across runs.
 make_fiche_ids <- function(libelles) {
-  u <- sort(unique(libelles))
+  u <- sort(unique(libelles), method = "radix")  # radix: same order whatever the locale of the job
   V2_ID_OFFSET + match(libelles, u)
 }
 
@@ -105,7 +105,8 @@ col_of <- function(df, name) {
 required_cols <- function(df, cols, file) {
   missing <- setdiff(cols, names(df))
   if (length(missing)) {
-    stop(sprintf("%s : colonne(s) obligatoire(s) absente(s) : %s", file, paste(missing, collapse = ", ")), call. = FALSE)
+    stop(sprintf("%s : colonne(s) obligatoire(s) absente(s) : %s (colonnes lues : %s)", file,
+                 paste(missing, collapse = ", "), paste(head(names(df), 5), collapse = " | ")), call. = FALSE)
   }
 }
 
@@ -113,8 +114,12 @@ required_cols <- function(df, cols, file) {
 # file that is not valid UTF-8 is read as Windows-1252 (e.g. saved by Excel).
 read_text <- function(path) {
   x <- readLines(path, warn = FALSE, encoding = "bytes")
+  # UTF-8 BOM removed on the raw bytes: a regex on it depends on the R version and locale of the job
+  if (length(x)) {
+    first <- charToRaw(x[1])
+    if (length(first) >= 3 && all(first[1:3] == as.raw(c(0xef, 0xbb, 0xbf)))) x[1] <- rawToChar(first[-(1:3)])
+  }
   if (!all(validUTF8(x))) x <- iconv(x, from = "CP1252", to = "UTF-8", sub = "?")
-  if (length(x)) x[1] <- sub("^\ufeff", "", x[1])
   mark_utf8(x)
 }
 
@@ -516,7 +521,8 @@ convert_estamp_v2 <- function(export_path, bloc_paths, history_dir,
   n_blocs[is.na(n_blocs)] <- 0
   n_filled <- rowSums(!is.na(export) & export != "", na.rm = TRUE)
   etat_rank <- match(col_of(export, "Etat"), mark_utf8(c("Validée", "Terminée", "Brouillon")), nomatch = 4L)
-  o <- order(sortie, -n_blocs, -n_filled, etat_rank)
+  # radix, as in make_fiche_ids: the fiches stay in the order of their ids, which cb_dissimilarity.r relies on
+  o <- order(sortie, -n_blocs, -n_filled, etat_rank, method = "radix")
   export <- export[o, , drop = FALSE]
   sortie <- sortie[o]
   dup <- duplicated(sortie)

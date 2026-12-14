@@ -1,5 +1,5 @@
 <macros>
-    <token name="@VERSION@">0.1.0</token>
+    <token name="@VERSION@">0.1.1</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <xml name="cb_input">
         <param name="fiche_val" type="data" format="data" label="Input ficheterrain.csv"/>
