@@ -359,4 +359,7 @@
         floppy-disk icon. Filename pattern:
         ``<model>_<var>_<time>[_z<depth>m].png``.
     ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.3509134</citation>
+    </citations>
 </tool>
