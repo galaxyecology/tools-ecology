@@ -40,13 +40,15 @@ def _resolve_input(link_file, workdir):
             raise RuntimeError(f"Failed to download {target}: {exc}") from exc
     else:
         if not os.path.isfile(target):
-            raise FileNotFoundError(f"Path from link file does not exist: {target}")
+            raise FileNotFoundError(
+                f"Path from link file does not exist: {target}")
         shutil.copy(target, local)
     return local
 
 
 def main():
-    p = argparse.ArgumentParser(description="Galaxy wrapper for plot_MarineModeling_snapshot")
+    p = argparse.ArgumentParser(
+        description="Galaxy wrapper for plot_MarineModeling_snapshot")
     p.add_argument("--var", required=True)
 
     # Single-variable inputs
@@ -88,7 +90,8 @@ def main():
             u_path = _resolve_input(args.u_link_file, workdir)
             v_path = _resolve_input(args.v_link_file, workdir)
         else:
-            sys.exit("For 'horiz_vel' provide either U/V files or U/V link files.")
+            sys.exit("For 'horiz_vel' provide either U/V files or "
+                     "U/V link files.")
         filepath = (u_path, v_path)
         filepath_v = None
     else:
@@ -107,13 +110,13 @@ def main():
 
     bbox = None
     if all(x is not None for x in (args.bbox_lon_min, args.bbox_lon_max,
-                                    args.bbox_lat_min, args.bbox_lat_max)):
+                                   args.bbox_lat_min, args.bbox_lat_max)):
         bbox = (args.bbox_lon_min, args.bbox_lon_max,
                 args.bbox_lat_min, args.bbox_lat_max)
 
     # --- Call the function -------------------------------------------------
     # Convert positive input to negative (keep 0 as-is)
-    plot_depth = -args.plot_depth if args.plot_depth > 0 else 0.0    
+    plot_depth = -args.plot_depth if args.plot_depth > 0 else 0.0
 
     out = plot_MarineModeling_snapshot(
         filepath=filepath,

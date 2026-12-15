@@ -20,15 +20,20 @@ import re
 import warnings
 from datetime import datetime
 
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
-from cartopy.mpl.gridliner import LONGITUDE_FORMATTER, LATITUDE_FORMATTER
-from netCDF4 import Dataset
+from cartopy.mpl.gridliner import LATITUDE_FORMATTER, LONGITUDE_FORMATTER
+
 import cmocean.cm as cmo
+
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+
+from netCDF4 import Dataset
+
+import numpy as np
+
+import pandas as pd
 
 
 # -----------------------------------------------------------------------------
@@ -54,7 +59,8 @@ VAR_ALIASES = {
     'eta': 'Eta', 'ssh': 'Eta', 'sea surface height': 'Eta',
     'sea_surface_height': 'Eta',
     'horiz_vel': 'horiz_vel', 'horizontal velocity': 'horiz_vel',
-    'horizontal_velocity': 'horiz_vel', 'vel': 'horiz_vel', 'speed': 'horiz_vel',
+    'horizontal_velocity': 'horiz_vel', 'vel': 'horiz_vel',
+    'speed': 'horiz_vel',
 }
 
 
@@ -148,7 +154,8 @@ def _validate_dims(data_var, name, lat, lon, has_depth):
     dims = data_var.dimensions
     for d in ('time', 'lat', 'lon'):
         if d not in dims:
-            raise ValueError(f"Variable {name!r} missing dim {d!r}. Dims={dims}")
+            raise ValueError(
+                f"Variable {name!r} missing dim {d!r}. Dims={dims}")
     if has_depth and 'depth' not in dims:
         raise ValueError(f"Variable {name!r} missing 'depth' dim. Dims={dims}")
     if not has_depth and 'depth' in dims:
@@ -165,11 +172,13 @@ def _validate_dims(data_var, name, lat, lon, has_depth):
     n_lon = data_var.shape[dims.index('lon')]
     if n_lat != len(lat):
         raise ValueError(
-            f"Variable {name!r} has {n_lat} latitudes but lat array has {len(lat)}."
+            f"Variable {name!r} has {n_lat} latitudes but lat array "
+            f"has {len(lat)}."
         )
     if n_lon != len(lon):
         raise ValueError(
-            f"Variable {name!r} has {n_lon} longitudes but lon array has {len(lon)}."
+            f"Variable {name!r} has {n_lon} longitudes but lon array "
+            f"has {len(lon)}."
         )
 
 
@@ -234,7 +243,7 @@ def plot_MarineModeling_snapshot(
     output_dir='.',
     output_format='png',
     dpi=300,
-    arrows_subsample=5, # stride: every n-th grid point gets an arrow
+    arrows_subsample=5,  # stride: every n-th grid point gets an arrow
     arrows_scale=None,  # None -> matplotlib autoscale
     arrows_units=None,  # Only used when arrows_scale is set
     show=False,
@@ -275,7 +284,8 @@ def plot_MarineModeling_snapshot(
         Arrow length scale passed to ``ax.quiver``. ``None`` (default)
         lets matplotlib choose arrow lengths automatically from the data
         magnitude and axes size. Only used for ``var='horiz_vel'``.
-    arrows_units : {'width', 'height', 'dots', 'inches', 'x', 'y', 'xy'}, optional
+    arrows_units : {'width', 'height', 'dots', 'inches', 'x', 'y', 'xy'},
+        optional
         Units for ``arrows_scale``. Ignored when ``arrows_scale`` is
         ``None``. When ``arrows_scale`` is set but ``arrows_units`` is
         not, defaults to ``'width'`` (matplotlib's own default). Only
@@ -318,7 +328,8 @@ def plot_MarineModeling_snapshot(
                 f"Variable {var_nc!r} not in {u_path}. "
                 f"Available: {list(ds_u.variables)}"
             )
-        _validate_dims(ds_u.variables[var_nc], var_nc, lat, lon, has_depth=not is_eta)
+        _validate_dims(ds_u.variables[var_nc], var_nc, lat, lon,
+                       has_depth=not is_eta)
 
         if is_hvel:
             if 'V' not in ds_v.variables:
@@ -330,7 +341,8 @@ def plot_MarineModeling_snapshot(
                     "U and V files have different lat/lon grids; staggered "
                     "grids are not handled here."
                 )
-            _validate_dims(ds_v.variables['V'], 'V', lat_v, lon_v, has_depth=True)
+            _validate_dims(ds_v.variables['V'], 'V', lat_v, lon_v,
+                           has_depth=True)
             if ds_u.variables['U'].shape != ds_v.variables['V'].shape:
                 raise ValueError(
                     f"U {ds_u.variables['U'].shape} and V "
@@ -375,7 +387,7 @@ def plot_MarineModeling_snapshot(
         elif is_hvel:
             u_slice = _to_nan_array(ds_u.variables['U'][t, z, :, :])
             v_slice = _to_nan_array(ds_v.variables['V'][t, z, :, :])
-            data2d  = np.sqrt(u_slice ** 2 + v_slice ** 2)
+            data2d = np.sqrt(u_slice ** 2 + v_slice ** 2)
         else:
             data2d = _to_nan_array(ds_u.variables[var][t, z, :, :])
             u_slice = v_slice = None
@@ -421,7 +433,8 @@ def plot_MarineModeling_snapshot(
             else:
                 scale_kwargs = {
                     'scale': arrows_scale,
-                    'scale_units': arrows_units if arrows_units is not None else 'width',
+                    'scale_units': (arrows_units if arrows_units is not None
+                                    else 'width'),
                 }
 
             mappable = ax.quiver(
@@ -472,7 +485,8 @@ def plot_MarineModeling_snapshot(
         time_tag = plot_dt.strftime('%Y%m%d-%H%M%S')
         depth_tag = 'surface' if is_eta else f"z{abs(actual_depth):.1f}m"
         model_tag = _slugify(modelname)
-        filename_out = f"{model_tag}_{var}_{time_tag}_{depth_tag}.{output_format}"
+        filename_out = (f"{model_tag}_{var}_{time_tag}_{depth_tag}"
+                        f".{output_format}")
         output_path = os.path.join(output_dir, filename_out)
 
         fig.savefig(output_path, dpi=dpi, bbox_inches='tight')
@@ -488,4 +502,3 @@ def plot_MarineModeling_snapshot(
         ds_u.close()
         if ds_v is not None:
             ds_v.close()
-
