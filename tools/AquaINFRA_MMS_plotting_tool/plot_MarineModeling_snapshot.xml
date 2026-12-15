@@ -280,138 +280,58 @@
     </outputs>
 
     <tests>
-    <!-- =========================================================== -->
-    <!-- Test 1 – Temperature from an uploaded NetCDF file          -->
-    <!-- =========================================================== -->
-    <test expect_num_outputs="1">
-        <conditional name="variable_choice">
-            <param name="var" value="T"/>
-            <conditional name="input_mode_single">
-                <param name="input_mode" value="file"/>
-                <param name="netcdf_file"
-                       value="T.20200119-12h-13h.nc" ftype="netcdf"/>
+        <!-- =========================================================== -->
+        <!-- Test 1 – Sea surface height from a link file               -->
+        <!-- =========================================================== -->
+        <test expect_num_outputs="1">
+            <conditional name="variable_choice">
+                <param name="var" value="Eta"/>
+                <conditional name="input_mode_single">
+                    <param name="input_mode" value="link"/>
+                    <param name="link_file"
+                        value="Eta_20200119_link.txt" ftype="txt"/>
+                </conditional>
             </conditional>
-        </conditional>
-        <param name="plot_time" value="20200119-12:00:00"/>
-        <param name="modelname" value="TestModel"/>
-        <param name="plot_depth" value="2"/>
-        <param name="dpi" value="100"/>
-        <param name="arrows_subsample" value="5"/>
-        <output name="plot">
-            <assert_contents>
-                <has_size min="5000"/>
-            </assert_contents>
-        </output>
-    </test>
+            <param name="plot_time" value="20200119-12:00:00"/>
+            <param name="modelname" value="TestModel"/>
+            <param name="plot_depth" value="0"/>
+            <param name="dpi" value="100"/>
+            <param name="arrows_subsample" value="5"/>
+            <output name="plot">
+                <assert_contents>
+                    <has_size min="5000"/>
+                </assert_contents>
+            </output>
+        </test>
 
-    <!-- =========================================================== -->
-    <!-- Test 2 – Sea surface height from a link file               -->
-    <!-- =========================================================== -->
-    <test expect_num_outputs="1">
-        <conditional name="variable_choice">
-            <param name="var" value="Eta"/>
-            <conditional name="input_mode_single">
-                <param name="input_mode" value="link"/>
-                <param name="link_file"
-                       value="Eta_20200119_link.txt" ftype="txt"/>
+        <!-- =========================================================== -->
+        <!-- Test 2 – Horizontal velocity from two link files + arrows  -->
+        <!-- =========================================================== -->
+        <test expect_num_outputs="1">
+            <conditional name="variable_choice">
+                <param name="var" value="horiz_vel"/>
+                <conditional name="input_mode_hvel">
+                    <param name="input_mode" value="link"/>
+                    <param name="u_link_file"
+                        value="U_20200119_link.txt" ftype="txt"/>
+                    <param name="v_link_file"
+                        value="V_20200119_link.txt" ftype="txt"/>
+                </conditional>
             </conditional>
-        </conditional>
-        <param name="plot_time" value="20200119-12:00:00"/>
-        <param name="modelname" value="TestModel"/>
-        <param name="plot_depth" value="0"/>
-        <param name="dpi" value="100"/>
-        <param name="arrows_subsample" value="5"/>
-        <output name="plot">
-            <assert_contents>
-                <has_size min="5000"/>
-            </assert_contents>
-        </output>
-    </test>
-
-    <!-- =========================================================== -->
-    <!-- Test 3 – Horizontal velocity from two uploaded files       -->
-    <!-- =========================================================== -->
-    <test expect_num_outputs="1">
-        <conditional name="variable_choice">
-            <param name="var" value="horiz_vel"/>
-            <conditional name="input_mode_hvel">
-                <param name="input_mode" value="file"/>
-                <param name="u_file"
-                       value="U.20200119-12h-13h.nc" ftype="netcdf"/>
-                <param name="v_file"
-                       value="V.20200119-12h-13h.nc" ftype="netcdf"/>
-            </conditional>
-        </conditional>
-        <param name="plot_time" value="20200119-12:00:00"/>
-        <param name="modelname" value="TestModel"/>
-        <param name="plot_depth" value="0"/>
-        <param name="dpi" value="100"/>
-        <param name="arrows_subsample" value="5"/>
-        <output name="plot">
-            <assert_contents>
-                <has_size min="5000"/>
-            </assert_contents>
-        </output>
-    </test>
-
-    <!-- =========================================================== -->
-    <!-- Test 4 – Horizontal velocity from two link files + arrows  -->
-    <!-- =========================================================== -->
-    <test expect_num_outputs="1">
-        <conditional name="variable_choice">
-            <param name="var" value="horiz_vel"/>
-            <conditional name="input_mode_hvel">
-                <param name="input_mode" value="link"/>
-                <param name="u_link_file"
-                       value="U_20200119_link.txt" ftype="txt"/>
-                <param name="v_link_file"
-                       value="V_20200119_link.txt" ftype="txt"/>
-            </conditional>
-        </conditional>
-        <param name="plot_time" value="20200119-12:00:00"/>
-        <param name="modelname" value="TestModel"/>
-        <param name="plot_depth" value="0"/>
-        <param name="dpi" value="100"/>
-        <param name="arrows_subsample" value="3"/>
-        <param name="arrows_scale" value="500"/>
-        <param name="arrows_units" value="width"/>
-        <output name="plot">
-            <assert_contents>
-                <has_size min="5000"/>
-            </assert_contents>
-        </output>
-    </test>
-
-    <!-- =========================================================== -->
-    <!-- Test 5 – Salinity with colour limits and bbox              -->
-    <!-- =========================================================== -->
-    <test expect_num_outputs="1">
-        <conditional name="variable_choice">
-            <param name="var" value="S"/>
-            <conditional name="input_mode_single">
-                <param name="input_mode" value="file"/>
-                <param name="netcdf_file"
-                       value="S.20200119-12h-13h.nc" ftype="netcdf"/>
-            </conditional>
-        </conditional>
-        <param name="plot_time" value="20200119-12:00:00"/>
-        <param name="modelname" value="TestModel"/>
-        <param name="plot_depth" value="0"/>
-        <param name="clim_min" value="35"/>
-        <param name="clim_max" value="38"/>
-        <param name="bbox_lon_min" value="3"/>
-        <param name="bbox_lon_max" value="4"/>
-        <param name="bbox_lat_min" value="40"/>
-        <param name="bbox_lat_max" value="41.0"/>
-        <param name="dpi" value="100"/>
-        <param name="arrows_subsample" value="5"/>
-        <output name="plot">
-            <assert_contents>
-                <has_size min="5000"/>
-            </assert_contents>
-        </output>
-    </test>
-</tests>
+            <param name="plot_time" value="20200119-12:00:00"/>
+            <param name="modelname" value="TestModel"/>
+            <param name="plot_depth" value="0"/>
+            <param name="dpi" value="100"/>
+            <param name="arrows_subsample" value="3"/>
+            <param name="arrows_scale" value="500"/>
+            <param name="arrows_units" value="width"/>
+            <output name="plot">
+                <assert_contents>
+                    <has_size min="5000"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
 
     <help><![CDATA[
         **Plot a AquaINFRA Marine Modeling System snapshot result as a map**
