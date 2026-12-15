@@ -1,0 +1,443 @@
+<tool id="plot_MarineModeling_snapshot" name="Plot Marine Modeling Snapshot"
+      version="1.2.0" profile="25.1">
+    <description>Visualize a AquaINFRA Marine Modeling System NetCDF snapshot result as a map</description>
+
+    <requirements>
+        <requirement type="package" version="1.6.5">netcdf4</requirement>
+        <requirement type="package" version="1.26.4">numpy</requirement>
+        <requirement type="package" version="2.2.2">pandas</requirement>
+        <requirement type="package" version="3.9.2">matplotlib</requirement>
+        <requirement type="package" version="0.23.0">cartopy</requirement>
+        <requirement type="package" version="4.0.3">cmocean</requirement>
+    </requirements>
+
+
+   <command detect_errors="exit_code"><![CDATA[
+       MPLBACKEND=Agg python '$__tool_directory__/plot_MarineModeling_wrapper.py'
+
+       --var '$variable_choice.var'
+
+       #if $variable_choice.var == 'horiz_vel':
+           #if $variable_choice.input_mode_hvel.input_mode == 'file':
+               --u_file '$variable_choice.input_mode_hvel.u_file'
+               --v_file '$variable_choice.input_mode_hvel.v_file'
+           #else:
+               --u_link_file '$variable_choice.input_mode_hvel.u_link_file'
+               --v_link_file '$variable_choice.input_mode_hvel.v_link_file'
+           #end if
+       #else:
+           #if $variable_choice.input_mode_single.input_mode == 'file':
+               --netcdf_file '$variable_choice.input_mode_single.netcdf_file'
+           #else:
+               --link_file '$variable_choice.input_mode_single.link_file'
+           #end if
+       #end if
+
+       --plot_time '$plot_time'
+       --modelname '$modelname'
+       --plot_depth $plot_depth
+
+       #if $clim_min is not None and str($clim_min) != '':
+           --clim_min $clim_min
+       #end if
+       #if $clim_max is not None and str($clim_max) != '':
+           --clim_max $clim_max
+       #end if
+       #if $bbox_lon_min is not None and str($bbox_lon_min) != '':
+           --bbox_lon_min $bbox_lon_min
+       #end if
+       #if $bbox_lon_max is not None and str($bbox_lon_max) != '':
+           --bbox_lon_max $bbox_lon_max
+       #end if
+       #if $bbox_lat_min is not None and str($bbox_lat_min) != '':
+           --bbox_lat_min $bbox_lat_min
+       #end if
+       #if $bbox_lat_max is not None and str($bbox_lat_max) != '':
+           --bbox_lat_max $bbox_lat_max
+       #end if
+       #if $arrows_scale is not None and str($arrows_scale) != '':
+           --arrows_scale $arrows_scale
+       #end if
+       #if $arrows_units and $arrows_units != '':
+           --arrows_units '$arrows_units'
+       #end if
+
+       --dpi $dpi
+       --arrows_subsample $arrows_subsample
+       --output 'output.png'
+  ]]></command>
+
+
+    <inputs>
+        <!-- =========================================================== -->
+        <!-- Variable selection: each variable has its own <when>       -->
+        <!-- (no __other__ catch-all — nested conditionals inside it    -->
+        <!-- silently fail to render on Galaxy 25.1).                  -->
+        <!-- =========================================================== -->
+        <conditional name="variable_choice">
+            <param name="var" type="select" label="Variable to plot"
+                   help="Select the MITgcm variable you want to visualise.">
+                <option value="T">Temperature</option>
+                <option value="S">Salinity</option>
+                <option value="U">Zonal Velocity</option>
+                <option value="V">Meridional Velocity</option>
+                <option value="W">Vertical Velocity</option>
+                <option value="Eta">Sea Surface Height</option>
+                <option value="horiz_vel">Horizontal Velocity (requires U and V files)</option>
+            </param>
+
+            <!-- ============ horiz_vel: two files ============ -->
+            <when value="horiz_vel">
+                <conditional name="input_mode_hvel">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF files">
+                        <option value="file" selected="true">Upload NetCDF files</option>
+                        <option value="link">Upload text files containing links/paths</option>
+                    </param>
+                    <when value="file">
+                        <param name="u_file" type="data" format="netcdf,h5"
+                               label="U (zonal velocity) NetCDF file"/>
+                        <param name="v_file" type="data" format="netcdf,h5"
+                               label="V (meridional velocity) NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="u_link_file" type="data" format="txt"
+                               label="Text file containing URL/path to U NetCDF file"/>
+                        <param name="v_link_file" type="data" format="txt"
+                               label="Text file containing URL/path to V NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Temperature ============ -->
+            <when value="T">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Salinity ============ -->
+            <when value="S">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Zonal Velocity ============ -->
+            <when value="U">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Meridional Velocity ============ -->
+            <when value="V">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Vertical Velocity ============ -->
+            <when value="W">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+
+            <!-- ============ Sea Surface Height ============ -->
+            <when value="Eta">
+                <conditional name="input_mode_single">
+                    <param name="input_mode" type="select" label="How to provide the NetCDF file">
+                        <option value="file" selected="true">Upload NetCDF file</option>
+                        <option value="link">Upload text file containing link/path</option>
+                    </param>
+                    <when value="file">
+                        <param name="netcdf_file" type="data" format="netcdf,h5"
+                               label="NetCDF file"/>
+                    </when>
+                    <when value="link">
+                        <param name="link_file" type="data" format="txt"
+                               label="Text file containing URL/path to NetCDF file"/>
+                    </when>
+                </conditional>
+            </when>
+        </conditional>
+
+        <!-- =========================================================== -->
+        <!-- Time and model name (required)                             -->
+        <!-- =========================================================== -->
+        <param name="plot_time" type="text" label="Snapshot time"
+               help="Format: YYYYMMDD-HH:MM:SS, e.g. 20240102-12:00:00"
+               value="20240102-12:00:00"/>
+
+        <param name="modelname" type="text" label="Model name"
+               help="Used in the figure title and filename, e.g. 'Catalan coast'."
+               value="MITgcm"/>
+
+        <!-- =========================================================== -->
+        <!-- Optional parameters                                        -->
+        <!-- argument= makes Galaxy emit the flag and its value when    -->
+        <!-- set, and nothing at all when empty (no more blank flags).  -->
+        <!-- =========================================================== -->
+        <param name="plot_depth" type="float" min="0" value="0"
+               label="Depth (m)"
+               help="Enter 0 for the surface or a positive value (e.g. 2, 10, 50). The wrapper converts it to the model's depth convention (negative downwards)."/>
+
+        <param name="clim_min" type="float" optional="true"
+               label="Colour scale minimum (optional)"/>
+        <param name="clim_max" type="float" optional="true"
+               label="Colour scale maximum (optional)"/>
+
+        <param name="bbox_lon_min" type="float" optional="true"
+               label="Bounding box – lon min (optional)"/>
+        <param name="bbox_lon_max" type="float" optional="true"
+               label="Bounding box – lon max (optional)"/>
+        <param name="bbox_lat_min" type="float" optional="true"
+               label="Bounding box – lat min (optional)"/>
+        <param name="bbox_lat_max" type="float" optional="true"
+               label="Bounding box – lat max (optional)"/>
+
+        <param name="dpi" type="integer" min="50" max="600" value="300" label="Output DPI"/>
+
+        <param name="arrows_subsample" type="integer" min="1" max="20" value="5"
+               label="Arrow subsampling stride (horiz_vel only)"
+               help="Every n-th grid point gets an arrow."/>
+
+        <param name="arrows_scale" type="float" optional="true"
+               label="Arrow length scale (horiz_vel only)"
+               help="Leave empty for matplotlib autoscaling. Smaller values → longer arrows."/>
+
+        <param name="arrows_units" type="select" optional="true"
+               label="Arrow scale units (horiz_vel only)"
+               help="Ignored when arrows_scale is empty.">
+            <option value="">Default (width)</option>
+            <option value="width">width</option>
+            <option value="height">height</option>
+            <option value="dots">dots</option>
+            <option value="inches">inches</option>
+            <option value="x">x</option>
+            <option value="y">y</option>
+            <option value="xy">xy</option>
+        </param>
+    </inputs>
+
+    <outputs>
+        <data name="plot" format="png" from_work_dir="output.png"
+	      label="${modelname}_${variable_choice.var}_${plot_time}_z${plot_depth}m.png"/>
+    </outputs>
+
+    <tests>
+    <!-- =========================================================== -->
+    <!-- Test 1 – Temperature from an uploaded NetCDF file          -->
+    <!-- =========================================================== -->
+    <test expect_num_outputs="1">
+        <conditional name="variable_choice">
+            <param name="var" value="T"/>
+            <conditional name="input_mode_single">
+                <param name="input_mode" value="file"/>
+                <param name="netcdf_file"
+                       value="T.20200119-12h-13h.nc" ftype="netcdf"/>
+            </conditional>
+        </conditional>
+        <param name="plot_time" value="20200119-12:00:00"/>
+        <param name="modelname" value="TestModel"/>
+        <param name="plot_depth" value="2"/>
+        <param name="dpi" value="100"/>
+        <param name="arrows_subsample" value="5"/>
+        <output name="plot">
+            <assert_contents>
+                <has_size min="5000"/>
+            </assert_contents>
+        </output>
+    </test>
+
+    <!-- =========================================================== -->
+    <!-- Test 2 – Sea surface height from a link file               -->
+    <!-- =========================================================== -->
+    <test expect_num_outputs="1">
+        <conditional name="variable_choice">
+            <param name="var" value="Eta"/>
+            <conditional name="input_mode_single">
+                <param name="input_mode" value="link"/>
+                <param name="link_file"
+                       value="Eta_20200119_link.txt" ftype="txt"/>
+            </conditional>
+        </conditional>
+        <param name="plot_time" value="20200119-12:00:00"/>
+        <param name="modelname" value="TestModel"/>
+        <param name="plot_depth" value="0"/>
+        <param name="dpi" value="100"/>
+        <param name="arrows_subsample" value="5"/>
+        <output name="plot">
+            <assert_contents>
+                <has_size min="5000"/>
+            </assert_contents>
+        </output>
+    </test>
+
+    <!-- =========================================================== -->
+    <!-- Test 3 – Horizontal velocity from two uploaded files       -->
+    <!-- =========================================================== -->
+    <test expect_num_outputs="1">
+        <conditional name="variable_choice">
+            <param name="var" value="horiz_vel"/>
+            <conditional name="input_mode_hvel">
+                <param name="input_mode" value="file"/>
+                <param name="u_file"
+                       value="U.20200119-12h-13h.nc" ftype="netcdf"/>
+                <param name="v_file"
+                       value="V.20200119-12h-13h.nc" ftype="netcdf"/>
+            </conditional>
+        </conditional>
+        <param name="plot_time" value="20200119-12:00:00"/>
+        <param name="modelname" value="TestModel"/>
+        <param name="plot_depth" value="0"/>
+        <param name="dpi" value="100"/>
+        <param name="arrows_subsample" value="5"/>
+        <output name="plot">
+            <assert_contents>
+                <has_size min="5000"/>
+            </assert_contents>
+        </output>
+    </test>
+
+    <!-- =========================================================== -->
+    <!-- Test 4 – Horizontal velocity from two link files + arrows  -->
+    <!-- =========================================================== -->
+    <test expect_num_outputs="1">
+        <conditional name="variable_choice">
+            <param name="var" value="horiz_vel"/>
+            <conditional name="input_mode_hvel">
+                <param name="input_mode" value="link"/>
+                <param name="u_link_file"
+                       value="U_20200119_link.txt" ftype="txt"/>
+                <param name="v_link_file"
+                       value="V_20200119_link.txt" ftype="txt"/>
+            </conditional>
+        </conditional>
+        <param name="plot_time" value="20200119-12:00:00"/>
+        <param name="modelname" value="TestModel"/>
+        <param name="plot_depth" value="0"/>
+        <param name="dpi" value="100"/>
+        <param name="arrows_subsample" value="3"/>
+        <param name="arrows_scale" value="500"/>
+        <param name="arrows_units" value="width"/>
+        <output name="plot">
+            <assert_contents>
+                <has_size min="5000"/>
+            </assert_contents>
+        </output>
+    </test>
+
+    <!-- =========================================================== -->
+    <!-- Test 5 – Salinity with colour limits and bbox              -->
+    <!-- =========================================================== -->
+    <test expect_num_outputs="1">
+        <conditional name="variable_choice">
+            <param name="var" value="S"/>
+            <conditional name="input_mode_single">
+                <param name="input_mode" value="file"/>
+                <param name="netcdf_file"
+                       value="S.20200119-12h-13h.nc" ftype="netcdf"/>
+            </conditional>
+        </conditional>
+        <param name="plot_time" value="20200119-12:00:00"/>
+        <param name="modelname" value="TestModel"/>
+        <param name="plot_depth" value="0"/>
+        <param name="clim_min" value="35"/>
+        <param name="clim_max" value="38"/>
+        <param name="bbox_lon_min" value="3"/>
+        <param name="bbox_lon_max" value="4"/>
+        <param name="bbox_lat_min" value="40"/>
+        <param name="bbox_lat_max" value="41.0"/>
+        <param name="dpi" value="100"/>
+        <param name="arrows_subsample" value="5"/>
+        <output name="plot">
+            <assert_contents>
+                <has_size min="5000"/>
+            </assert_contents>
+        </output>
+    </test>
+</tests>
+
+    <help><![CDATA[
+        **Plot a AquaINFRA Marine Modeling System snapshot result as a map**
+
+        Wraps ``plot_MarineModeling_snapshot`` from ``LatLon_map_function.py``.
+        Reads a NetCDF file (or a text file containing a URL/path to one) and
+        produces a PNG map of the chosen variable at a given time and depth.
+
+        - **Variable**: Temperature, Salinity, Zonal/Meridional/Vertical
+          Velocity, Sea Surface Height, or Horizontal Velocity.
+        - **Horizontal Velocity** requires two files: U and V. Provide them
+          directly or via two text files containing URLs/paths.
+        - **Time**: ``YYYYMMDD-HH:MM:SS``.
+        - **Depth**: metres; nearest model level is used. Leave empty for
+          Sea Surface Height (Eta).
+        - **Colour limits** and **bounding box** are optional; auto-derived
+          from the data when omitted.
+        - **Arrow options** apply only to Horizontal Velocity.
+
+        Accepted file datatypes: ``netcdf``, ``h5``. If your NetCDF
+        file is not shown in the dropdown, click the pencil icon on the
+        dataset, open **Datatype**, and set it to ``netcdf`` or ``h5``.
+
+        Output: a PNG image previewed in the history and downloadable via the
+        floppy-disk icon. Filename pattern:
+        ``<model>_<var>_<time>[_z<depth>m].png``.
+    ]]></help>
+</tool>
