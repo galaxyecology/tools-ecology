@@ -5,7 +5,7 @@
     <macros>
         <import>macros.xml</import>
     </macros>
-    <expand macro="requirements_bcftools_vcftools"/>
+    <expand macro="requirements_bcftools"/>
     <required_files>
         <include path="VCF_subsampled.sh"/>
     </required_files>
@@ -122,7 +122,7 @@ See also examples of VCF formats in :  https://samtools.github.io/hts-specs/VCFv
 
     ]]></help>
     <citations>
-        <expand macro="citations_base"/>
+        <expand macro="citations_bcftools_only"/>
         <expand macro="citation_waples"/>
     </citations>
     <expand macro="creator"/>

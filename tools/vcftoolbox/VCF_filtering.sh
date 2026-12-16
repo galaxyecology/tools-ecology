@@ -44,9 +44,8 @@ temp_dir="vcf_tmp_preprocessing"
 mkdir -p "$vcf_dir" "$summ_dir" "$tmp_dir" "$temp_dir"
 
 ##### Validate inputs #####
-# Ensure bcftools and vcftools are available in PATH
+# Ensure bcftools is available in PATH
 command -v bcftools >/dev/null 2>&1 || die "bcftools is not installed or not in PATH."
-command -v vcftools >/dev/null 2>&1 || die "vcftools is not installed or not in PATH."
 
 # Check that input files exist on disk
 [[ -f "$vcf_input" ]] || die "Input VCF was not found: $vcf_input"
@@ -296,16 +295,24 @@ vcf_filtering_IND_missing_data(){
         local ind_miss="${tmp_dir}/${base_name}_ind_missing_SNPs.txt"  #list of individuals to be retained
         local imiss="${intermed_files}.imiss"
 
-        vcftools --vcf  "$vcf" --missing-indv --out "$intermed_files" || die "Filter A : vcftools failed while computing missing data per individual."
+        #A genotype is missing when its first allele is "."
+
+        bcftools query -f '[%SAMPLE\t%GT\n]' "$vcf" | awk -F'\t' '
+            BEGIN { OFS = "\t"; print "INDV", "N_DATA", "N_MISS", "F_MISS" }
+            { if (!($1 in n)) names[++k] = $1; n[$1]++; if ($2 ~ /^\./) m[$1]++ }
+            END { for (i = 1; i <= k; i++) { s = names[i]; print s, n[s], m[s] + 0, (m[s] + 0) / n[s] } }
+        ' > "$imiss"
+
+        [[ "${PIPESTATUS[0]}" -eq 0 ]] || die "Filter A : bcftools failed while computing missing data per individual."
 
         [[ -s "$imiss" ]] || die "Filter A : Missing-data report not created: $imiss"
 
-        awk -v threshold="$MAX_MISSING_IND" 'NR > 1 && $5 < threshold { print $1 }' "$imiss" > "$ind_miss"
+        awk -v threshold="$MAX_MISSING_IND" 'NR > 1 && $4 < threshold { print $1 }' "$imiss" > "$ind_miss"
 
         ##### Stop early, with an explicit reason, if no individual passes the threshold #####
         if [[ ! -s "$ind_miss" ]]; then
             local min_miss
-            min_miss=$(awk 'NR > 1 && (min == "" || $5 < min) {min = $5} END {print min}' "$imiss")
+            min_miss=$(awk 'NR > 1 && (min == "" || $4 < min) {min = $5} END {print min}' "$imiss")
             die "Filter A : no individual passes MAX_MISSING_IND=${MAX_MISSING_IND} (lowest missing-data fraction observed: ${min_miss})."
         fi
 

@@ -1,5 +1,5 @@
 <macros>
-    <token name="@TOOL_VERSION@">0.2.1</token>
+    <token name="@TOOL_VERSION@">0.2.2</token>
     <token name="@VERSION_SUFFIX@">1</token>
     <token name="@PROFILE@">25.0</token>
     <xml name="requirements_bcftools">
@@ -62,7 +62,6 @@
     <!-- VCF filtering citations -->
     <xml name="citations_vcf_filtering">
         <expand macro="citation_bcftools"/>
-        <expand macro="citation_vcftools"/>
         <expand macro="citation_vcf_spec"/>
         <expand macro="citation_hemstrom"/>
         <expand macro="citation_kardos"/>

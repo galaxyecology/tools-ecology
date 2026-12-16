@@ -34,9 +34,8 @@ readonly vcf_dir_sub="vcf_subsampled"
 temp_dir="vcf_tmp_preprocessing"
 
 ##### Validate inputs #####
-# Ensure bcftools and vcftools are available in PATH
+# Ensure bcftools is available in PATH
 command -v bcftools >/dev/null 2>&1 || die "bcftools is not installed or not in PATH."
-command -v vcftools >/dev/null 2>&1 || die "vcftools is not installed or not in PATH."
 
 # Check that input files exist on disk
 [[ -f "$vcf_input" ]] || die "Input VCF was not found: $vcf_input"
@@ -200,7 +199,8 @@ vcf_subsampled(){
         else
             # Random selection by CHROM/POS
             shuf -n "$SUBSET_SNPS_NB" "$full_snps_list" | sort -k1,1 -k2,2n > "$subsample_snps"
-            vcftools --vcf "$vcf" --positions "$subsample_snps" --recode --stdout > "$output_vcf" 2>/dev/null
+            bcftools view -T "$subsample_snps" -O v -o "$output_vcf" "$vcf" \
+                || die "bcftools failed while extracting subsampled positions for ${base_name}."
         fi
                 ##### Verify that filtered VCF is not empty ######
                 if [[ ! -f "$output_vcf" ]]; then
