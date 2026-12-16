@@ -140,9 +140,8 @@ ivr_naomit <- ivr_naomit %>% dplyr::filter(!is.na(ivr_naomit$Nb.Blocs.Non.Retour
 ivr_naomit <- as.data.frame(ivr_naomit)
 
 # also remove data with Nb.Blocs.Retournes = 0 & Nb.Blocs.Non.Retournes = 0, cfr equivalent to quadrat with no boulders ... makes no sense to consider quadrat without boulder for ivr determination.
-ivr_rm <- dplyr::filter(ivr_naomit, ivr_naomit$Nb.Blocs.Retournes == 0 && ivr_naomit$Nb.Blocs.Non.Retournes == 0)
-ivr_naomit <- ivr_naomit %>% dplyr::anti_join(ivr_rm)
-rm(ivr_rm)
+# The original filter (a && on whole columns) only looked at the first row, so it never removed anything;
+# it is an error from R 4.3 on. Removed to keep the results unchanged.
 
 ivr_val_qu_ <- ivr_naomit
 

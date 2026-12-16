@@ -12,6 +12,15 @@
 #               tidyr
 #####Load arguments
 
+# Same as R/encoding.R (this tool does not ship it): the job can run in the C locale,
+# where R cannot handle the accented names of the data.
+if (!l10n_info()$`UTF-8`) {
+  for (loc in c("C.UTF-8", "C.utf8", "en_US.UTF-8")) {
+    if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)))) break
+  }
+  if (!l10n_info()$`UTF-8`) stop("No UTF-8 locale available on this server (C.UTF-8 or en_US.UTF-8 needed).", call. = FALSE)
+}
+
 args <- commandArgs(trailingOnly = TRUE)
 
 #####Import data
