@@ -1,0 +1,11 @@
+categories:
+    - Ecology
+owner: ecology
+remote_repository_url: https://github.com/galaxyecology/tools-ecology/tools/AquaINFRA_MMS_plotting_tool
+homepage_url: https://github.com/AquaINFRA/galaxy
+long_description: |
+  Visualize a AquaINFRA Marine Modeling System NetCDF snapshot result as a map
+type: unrestricted
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "Visualize a AquaINFRA Marine Modeling System NetCDF snapshot result as a map: {{ tool_name }}."
